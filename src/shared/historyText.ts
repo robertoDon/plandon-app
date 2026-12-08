@@ -12,7 +12,7 @@ const THING: Record<string, string> = {
   block: 'o bloco', task: 'a tarefa', deliverable: 'a entrega', open_item: 'a pendência', decision: 'a decisão',
   dependency: 'a dependência', comment: 'o comentário', evidence: 'o arquivo', profiles: 'o acesso', person: 'a pessoa',
   manual_risk: 'o risco', to_schedule: 'o agendamento', to_schedule_plan: 'o plano do agendamento', goal: 'a meta',
-  traceability: 'o campo do Anexo A', ritual: 'o rito', ritual_occurrence: 'a data do rito', open_item_internal: 'o responsável interno',
+  traceability: 'o campo do Anexo A', module: 'o módulo', module_link: 'a ligação entre módulos', ritual: 'o rito', ritual_occurrence: 'a data do rito', open_item_internal: 'o responsável interno',
 }
 
 type Kind = 'date' | 'hours' | 'person' | 'text' | 'plain'
@@ -33,11 +33,13 @@ const FIELD: Record<string, [string, Kind]> = {
   file_name: ['o nome do arquivo', 'text'], links: ['os itens ligados', 'plain'], owner_raw: ['o responsável interno', 'text'],
   metric: ['a métrica', 'text'], baseline: ['o ponto de partida', 'text'], target: ['a meta', 'text'], state: ['o estado', 'plain'],
   level: ['o nível', 'plain'], position: ['a posição', 'text'], cadence: ['a cadência', 'plain'], first_date: ['a primeira data', 'date'],
-  last_date: ['a última data', 'date'], task_id: ['a tarefa do bloco', 'plain'], distributed: ['a distribuição', 'plain'],
+  last_date: ['a última data', 'date'], module_code: ['o módulo', 'plain'], starts_on: ['o início', 'date'],
+  preview_on: ['a leitura antecipada', 'date'], due_on: ['a entrega', 'date'], task_id: ['a tarefa do bloco', 'plain'], distributed: ['a distribuição', 'plain'],
 }
 const SILENT = new Set(['id', 'done_at', 'sort', 'created_at', 'created_by', 'author_name', 'uploader_name'])
 const TASK_STATUS: Record<string, string> = { not_started: 'não iniciada', in_progress: 'em andamento', done: 'concluída' }
 const ROLE: Record<string, string> = { don: 'Don', terral: 'Terral' }
+const MODULE_STATUS: Record<string, string> = { proposed: 'proposto', contracted: 'contratado', active: 'em andamento', paused: 'pausado', done: 'concluído' }
 const MAX_CLAUSES = 3
 
 const empty = (v: unknown) => v === null || v === undefined || v === ''
@@ -112,6 +114,9 @@ function updateClauses(table: string, o: Obj, n: Obj, names: Record<string, stri
       }
     } else if (table === 'task') {
       out.push(s === 'done' ? 'concluiu a tarefa' : `mudou a situação da tarefa de ${TASK_STATUS[String(o.status)] ?? o.status} para ${TASK_STATUS[s] ?? s}`)
+    } else if (table === 'module') {
+      const code = n.code ?? o.code
+      out.push(`mudou a situação do módulo${code ? ` ${code}` : ''} para ${MODULE_STATUS[s] ?? s}`)
     } else if (table === 'manual_risk') {
       out.push(s === 'closed' ? 'encerrou o risco' : 'reabriu o risco')
     } else if (table === 'profiles') {
@@ -249,5 +254,5 @@ export const HISTORY_TABLES: { value: string; label: string }[] = [
   { value: 'dependency', label: 'Dependências' }, { value: 'open_item', label: 'Pendências' }, { value: 'decision', label: 'Decisões' },
   { value: 'manual_risk', label: 'Riscos manuais' }, { value: 'to_schedule', label: 'Agendamentos' }, { value: 'comment', label: 'Comentários' },
   { value: 'evidence', label: 'Arquivos' }, { value: 'traceability', label: 'Anexo A' }, { value: 'person', label: 'Equipe' },
-  { value: 'profiles', label: 'Acessos' }, { value: 'goal', label: 'Metas' },
+  { value: 'profiles', label: 'Acessos' }, { value: 'goal', label: 'Metas' }, { value: 'module', label: 'Módulos' },
 ]

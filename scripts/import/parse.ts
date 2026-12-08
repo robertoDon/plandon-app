@@ -13,7 +13,7 @@ export type TabName =
   | 'governanca' | 'metas' | 'pendencias' | 'rastreabilidade'
 /** Raw `values` of each tab, header row first (row 6 of the sheet; Painel starts at row 1). */
 export type RawWorkbook = Record<TabName, string[][]>
-export type ImportResult = Omit<PlanData, 'manual_risks' | 'comments' | 'evidence'> & { warnings: string[] }
+export type ImportResult = Omit<PlanData, 'modules' | 'module_links' | 'manual_risks' | 'comments' | 'evidence'> & { warnings: string[] }
 
 // ---------- helpers ----------
 

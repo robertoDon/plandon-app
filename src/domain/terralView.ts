@@ -2,17 +2,17 @@ import type { PlanData } from './types'
 
 export type TerralData = Pick<
   PlanData,
-  | 'deliverables' | 'rituals' | 'ritual_occurrences' | 'decisions' | 'to_schedule'
+  | 'modules' | 'module_links' | 'deliverables' | 'rituals' | 'ritual_occurrences' | 'decisions' | 'to_schedule'
   | 'open_items' | 'goals' | 'dependencies' | 'comments' | 'evidence'
 >
 
 /** The tables Terral reads itself (useTerralData). Every one must be Terral-readable under RLS. */
 export const TERRAL_KEYS = [
-  'deliverables', 'rituals', 'ritual_occurrences', 'decisions', 'to_schedule', 'open_items', 'goals', 'dependencies', 'comments', 'evidence',
+  'modules', 'module_links', 'deliverables', 'rituals', 'ritual_occurrences', 'decisions', 'to_schedule', 'open_items', 'goals', 'dependencies', 'comments', 'evidence',
 ] as const satisfies readonly (keyof TerralData)[]
 
 /**
- * What Terral can read, row for row as the RLS in 0002_security.sql / 0004_hardening.sql:
+ * What Terral can read, row for row as the RLS in 0002_security.sql / 0004_hardening.sql (and the module catalog, 0015):
  * open items only when visible_to_terral; dependencies, comments and evidence only on
  * Terral-visible entities (public.terral_visible); comments and evidence only when flagged visible.
  */
@@ -29,6 +29,8 @@ export function toTerralData(p: PlanData): TerralData {
   const visible = (kind: string, ref: string) => Object.hasOwn(ids, kind) && ids[kind].includes(ref)
 
   return {
+    modules: p.modules,
+    module_links: p.module_links,
     deliverables: p.deliverables,
     rituals: p.rituals,
     ritual_occurrences: p.ritual_occurrences,

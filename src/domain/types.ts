@@ -5,6 +5,34 @@ import type { ISODate } from './dates'
 export type Severity = 'high' | 'medium' | 'low'
 export type Front = string // 'Gestão' | 'Vendas' | 'Marketing' (taken from the sheet)
 
+/** A module of the proposal by modules (12/2026): the unit the Terral contracts. Several can be active at once. */
+export type ModuleStatus = 'proposed' | 'contracted' | 'active' | 'paused' | 'done'
+export interface Module {
+  code: string // M01..M22
+  name: string
+  objective: string
+  outcome: string // what the module delivers
+  terral_puts: string | null // what the Terral puts in
+  precondition: string | null // a start condition that is not another module
+  block: number // 1..3, the proposal's blocks
+  block_name: string
+  level: number | null
+  weeks: number
+  status: ModuleStatus
+  starts_on: ISODate | null
+  preview_on: ISODate | null
+  due_on: ISODate | null
+  sort: number
+}
+
+/** from_code feeds to_code ('feeds'), or to_code can only start after from_code ('requires'). */
+export interface ModuleLink {
+  id: string
+  from_code: string
+  to_code: string
+  kind: 'feeds' | 'requires'
+}
+
 export interface Person {
   id: string // lowercased first name: david | lucas | beto
   name: string
@@ -18,7 +46,7 @@ export interface Deliverable {
   code: string
   name: string
   front: Front
-  origin: 'escopo2' | 'instrumento'
+  origin: 'escopo2' | 'instrumento' | 'modulo'
   built_date: ISODate | null // planned "Construído" date from the sheet
   in_use_start: ISODate | null
   in_use_end: ISODate | null
@@ -30,6 +58,8 @@ export interface Deliverable {
   terral_owner: string | null // a position, never a Don person
   published_flag: string | null
   sort: number
+  /** The module this row belongs to; null = the plan before the modules. Absent in old fixtures. */
+  module_code?: string | null
 }
 
 // One task = one distinct (code, description) of the Prioridades rows typed "Tarefa" / "Tarefa com a Terral".
@@ -47,6 +77,7 @@ export interface Task {
   description: string
   person_id: string | null
   status: TaskStatus
+  module_code?: string | null
 }
 
 export interface Block {
@@ -63,6 +94,7 @@ export interface Block {
   task_id: string | null
   done: boolean
   done_at: string | null
+  module_code?: string | null
 }
 
 export interface Ritual {
@@ -72,6 +104,7 @@ export interface Ritual {
   first_date: ISODate | null
   last_date: ISODate | null
   sort: number
+  module_code?: string | null
 }
 
 export interface RitualOccurrence {
@@ -91,6 +124,7 @@ export interface Decision {
   outcome: string | null
   decided_by: string | null
   decided_at: ISODate | null
+  module_code?: string | null
 }
 
 export interface ToSchedule {
@@ -121,6 +155,7 @@ export interface OpenItem {
   effect: string | null
   status: 'open' | 'resolved'
   visible_to_terral: boolean
+  module_code?: string | null
 }
 
 export interface OpenItemInternal {
@@ -137,6 +172,7 @@ export interface Goal {
   baseline: string | null
   state: string
   target: string | null
+  module_code?: string | null
 }
 
 export interface Traceability {
@@ -167,6 +203,7 @@ export interface ManualRisk {
   status: 'open' | 'closed'
   note: string | null
   created_by: string | null
+  module_code?: string | null
 }
 
 export interface Comment {
@@ -232,6 +269,8 @@ export interface Profile {
 }
 
 export interface PlanData {
+  modules: Module[]
+  module_links: ModuleLink[]
   people: Person[]
   deliverables: Deliverable[]
   tasks: Task[]
@@ -253,6 +292,8 @@ export interface PlanData {
 
 /** PlanData key -> Postgres table name (singular). */
 export const TABLE_OF: Record<keyof PlanData, string> = {
+  modules: 'module',
+  module_links: 'module_link',
   people: 'person',
   deliverables: 'deliverable',
   tasks: 'task',

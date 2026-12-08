@@ -3,7 +3,7 @@
 // dependencies (cycle refused), the Terral guard on the published note, calendar filters, one shared cache for
 // calendar + risks, history pages.
 import '@testing-library/jest-dom/vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -70,6 +70,9 @@ const { default: Entrega } = await import('../src/views/don/Entrega')
 const { default: Calendario } = await import('../src/views/don/Calendario')
 const { default: Riscos } = await import('../src/views/don/Riscos')
 const { default: Historico } = await import('../src/views/don/Historico')
+const { default: Modulos } = await import('../src/views/don/Modulos')
+const { ScopePicker } = await import('../src/shared/ScopePicker')
+const { setScope } = await import('../src/lib/scope')
 const { inUseText } = await import('../src/terral/model')
 const { m } = mock
 
@@ -147,6 +150,7 @@ const writesOf = (t: string) => m.writes.filter((w) => w.table === t)
 const release = () => { let r!: () => void; m.gate = new Promise<void>((x) => (r = x)); return () => { m.gate = null; r() } }
 
 beforeEach(() => {
+  setScope(null)
   m.db = fixture()
   m.writes = []
   m.reads = []
@@ -542,3 +546,83 @@ describe('Histórico', () => {
   })
 })
 
+
+const mod = (code: string, name: string, status: string, o: R = {}): R => ({
+  code, name, objective: `Objetivo de ${code}`, outcome: `Entrega de ${code}`, terral_puts: 'Aprovar o recorte.', precondition: null,
+  block: 1, block_name: 'Fundação', level: 1, weeks: 3, status, starts_on: null, preview_on: null, due_on: null, sort: Number(code.slice(1)), ...o,
+})
+function withModules() {
+  m.db.module = [
+    mod('M02', 'Leitura de carteira', 'proposed'),
+    mod('M04', 'Alvos da Grande SP', 'active', { starts_on: '2026-12-07', preview_on: '2026-12-18', due_on: '2026-12-30' }),
+    mod('M13', 'Lista de alvos', 'proposed', { block: 2, block_name: 'Construção com a casa' }),
+  ]
+  m.db.module_link = [
+    { id: 'l1', from_code: 'M04', to_code: 'M13', kind: 'feeds' },
+    { id: 'l2', from_code: 'M02', to_code: 'M13', kind: 'requires' },
+    { id: 'l3', from_code: 'M04', to_code: 'M13', kind: 'requires' },
+  ]
+  m.db.deliverable.push(dlv('M04.2', 'Universo de alvos', { origin: 'modulo', module_code: 'M04', front: 'Alvos da Grande SP' }))
+}
+
+describe('Modules: scope', () => {
+  it('by default shows only the active module; the plan before the modules comes back on request', async () => {
+    withModules()
+    mount('/don/entregas', null)
+    const m04 = await screen.findByRole('list', { name: 'M04 · Alvos da Grande SP' })
+    expect(within(m04).getByText('Universo de alvos')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Escopo 2' })).not.toBeInTheDocument()
+    act(() => setScope(['anterior']))
+    expect(await screen.findByRole('list', { name: 'Escopo 2' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'M04 · Alvos da Grande SP' })).not.toBeInTheDocument()
+  })
+
+  it('a database with no modules shows everything, as before', async () => {
+    mount('/don/entregas', null)
+    expect(await screen.findByRole('list', { name: 'Escopo 2' })).toBeInTheDocument()
+  })
+
+  it('a task created on a module deliverable carries the module, so the scope keeps it on screen', async () => {
+    withModules()
+    mount('/don/entregas/M04.2', <Entrega />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova tarefa' }))
+    type(within(sheet()).getByLabelText(/O que precisa ser feito/), 'Cruzar com a base')
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Criar tarefa' }))
+    await waitFor(() => expect(writesOf('task')[0]).toMatchObject({ op: 'insert', values: { code: 'M04.2', module_code: 'M04' } }))
+    expect(await screen.findByRole('button', { name: 'Editar tarefa: Cruzar com a base' })).toBeInTheDocument()
+  })
+
+  it('the picker lists the modules by status and switches the scope', async () => {
+    withModules()
+    mount('/x', <><ScopePicker /><Entregas /></>)
+    const chip = await screen.findByRole('button', { name: 'Módulos na tela: M04 · Alvos da Grande SP' })
+    fireEvent.click(chip)
+    const s = sheet()
+    expect(within(s).getByRole('group', { name: 'Em andamento' })).toHaveTextContent('Alvos da Grande SP')
+    fireEvent.click(within(s).getByRole('checkbox', { name: /Plano anterior/ }))
+    expect(await screen.findByRole('list', { name: 'Escopo 2' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'M04 · Alvos da Grande SP' })).toBeInTheDocument()
+    fireEvent.click(within(s).getByRole('button', { name: 'Só os em andamento' }))
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Escopo 2' })).not.toBeInTheDocument())
+  })
+})
+
+describe('Modules: catalog', () => {
+  it('shows what is running, its links, and sets a second module active', async () => {
+    withModules()
+    mount('/don/modulos', <Modulos />)
+    const now = await screen.findByRole('list', { name: 'Módulos em andamento' })
+    expect(within(now).getByText('Alimenta M13')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Bloco 2' })).getByText(/depois de M02, M04/)).toBeInTheDocument()
+
+    fireEvent.click(within(screen.getByRole('list', { name: 'Bloco 2' })).getByRole('button', { name: /Lista de alvos/ }))
+    const s = sheet()
+    expect(within(s).getByText('Começa depois de')).toBeInTheDocument()
+    fireEvent.click(within(s).getByRole('button', { name: 'Mudar situação e datas' }))
+    fireEvent.change(within(s).getByLabelText('Situação'), { target: { value: 'active' } })
+    expect(within(s).getByText(/Começa depois de M02 \(proposto\)/)).toBeInTheDocument()
+    fireEvent.click(within(s).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(writesOf('module')[0]).toMatchObject({ op: 'update', values: { status: 'active' }, match: { code: 'M13' } }))
+    expect(await screen.findByRole('list', { name: 'Módulos em andamento' })).toHaveTextContent('Lista de alvos')
+  })
+})

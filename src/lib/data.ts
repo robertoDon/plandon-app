@@ -1,10 +1,12 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
 import { useToast } from '../ui/Toast'
 import { useSession } from '../auth/useSession'
 import { TABLE_OF, type HistoryRow, type PlanData, type Profile } from '../domain/types'
 import { TERRAL_KEYS, toTerralData, type TerralData } from '../domain/terralView'
+import { fillModule, resolveScope, scopePlan } from '../domain/modules'
+import { getScope, useSavedScope } from './scope'
 
 /** Everything Don reads: the plan, plus the history feed and the accounts (author names, Acessos). */
 export type DonData = PlanData & { history: HistoryRow[]; profiles: Profile[] }
@@ -52,10 +54,20 @@ function donAsTerral(d: DonData): TerralData {
   }
 }
 
-/** Don only: one query loads every table. */
-export function usePlanData() {
+/** A plan (Don's or Terral's) seen through the saved module scope: by default, the active modules. */
+function useScoped<T extends { modules?: DonData['modules'] }>() {
+  const saved = useSavedScope()
+  return useCallback((d: T): T => scopePlan(d, resolveScope(saved, d.modules ?? [])), [saved])
+}
+
+/**
+ * Don only: one query loads every table. The rows come through the module scope (the picker in the top bar);
+ * `all` skips it, for the screens that look across modules (the module catalog). The cache always holds everything.
+ */
+export function usePlanData({ all = false }: { all?: boolean } = {}) {
   const { profile } = useSession()
-  return useQuery({ queryKey: PLAN, queryFn: loadPlan, enabled: profile?.role === 'don' })
+  const scoped = useScoped<DonData>()
+  return useQuery({ queryKey: PLAN, queryFn: loadPlan, enabled: profile?.role === 'don', select: all ? undefined : scoped })
 }
 
 /** Terral re-reads its data this often while the tab is visible (TanStack skips the interval in the background). */
@@ -66,10 +78,16 @@ const TERRAL_POLL_MS = 60_000
  * Terral also polls: Realtime never tells Terral that Don hid a row (that UPDATE fails Terral's RLS, so no event
  * reaches it). Don does not: Realtime reaches Don for every change.
  */
-export function useTerralData() {
+export function useTerralData({ all = false }: { all?: boolean } = {}) {
   const { profile } = useSession()
-  const don = useQuery({ queryKey: PLAN, queryFn: loadPlan, enabled: profile?.role === 'don', select: donAsTerral })
-  const terral = useQuery({ queryKey: TERRAL, queryFn: loadTerral, enabled: profile?.role === 'terral', refetchInterval: TERRAL_POLL_MS })
+  const scopedDon = useScoped<DonData>()
+  const scopedTerral = useScoped<TerralData>()
+  const asTerral = useCallback((d: DonData) => donAsTerral(all ? d : scopedDon(d)), [all, scopedDon])
+  const don = useQuery({ queryKey: PLAN, queryFn: loadPlan, enabled: profile?.role === 'don', select: asTerral })
+  const terral = useQuery({
+    queryKey: TERRAL, queryFn: loadTerral, enabled: profile?.role === 'terral', refetchInterval: TERRAL_POLL_MS,
+    select: all ? undefined : scopedTerral,
+  })
   return profile?.role === 'don' ? don : terral
 }
 
@@ -164,6 +182,13 @@ export function useMutate<T extends Write>(table: string, opts: { optimistic?: (
       return data
     },
     onMutate: async (vars: T) => {
+      // A new row in a module table gets its module before anything sees it (the optimistic image included):
+      // otherwise the scope would hide it until the refetch.
+      const plan = qc.getQueryData<DonData>(PLAN)
+      if ('insert' in vars || 'upsert' in vars) {
+        const rows = 'insert' in vars ? vars.insert : (vars as { upsert: Row | Row[] }).upsert
+        fillModule(table, rows, plan, resolveScope(getScope(), plan?.modules ?? []))
+      }
       if (!opts.optimistic) return
       await qc.cancelQueries({ queryKey: PLAN })
       const cur = qc.getQueryData<DonData>(PLAN)

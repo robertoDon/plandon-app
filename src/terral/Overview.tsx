@@ -7,7 +7,7 @@ import { Card, Empty, Pill, Ring, Segmented } from '../ui'
 import { useToday } from '../shared/useToday'
 import { useConfirmDate } from './actions'
 import { Journey } from './Milestones'
-import { dueTone, greeting, healthOf, milestones, projectSpan, spHour, terralTodos, weekNo, type HealthSummary, type TerralTodo } from './model'
+import { dueTone, greeting, healthOf, milestones, projectName, projectSpan, spHour, terralTodos, weekNo, type HealthSummary, type TerralTodo } from './model'
 import { PREVIEW_HINT, Row, Tag, TerralPage, useTerralCtx } from './Page'
 
 const TODOS_SHOWN = 6
@@ -49,7 +49,7 @@ export function Overview() {
       eyebrow={(d) => {
         if (!d) return 'Execução da estrutura comercial'
         const { start, weeks } = projectSpan(d)
-        return `Execução da estrutura comercial · semana ${weekNo(t, start, weeks)} de ${weeks}`
+        return `${projectName(d)} · semana ${weekNo(t, start, weeks)} de ${weeks}`
       }}
       sub={(d) => subline(d, t)}>
       {(d) => <Body d={d} today={t} />}
