@@ -4,6 +4,7 @@ import { signOut, useSession } from '../auth/useSession'
 import { Sheet } from '../ui'
 import { matchRoute } from './routes'
 import { Icon } from './icons'
+import { ScopePicker } from '../shared/ScopePicker'
 import './shell.css'
 import donLogo from '../assets/don-logo.png'
 
@@ -72,6 +73,7 @@ export function Shell({ sections, children }: { sections: Section[]; children: R
       <div className="shell-main">
         <header className={`topbar${scrolled ? ' scrolled' : ''}`}>
           <span className="topbar-title" aria-hidden={!scrolled}>{title}</span>
+          <ScopePicker />
         </header>
         <main id="main" ref={main} tabIndex={-1}>{children}</main>
       </div>

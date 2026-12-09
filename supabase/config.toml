@@ -417,3 +417,7 @@ enabled = true
 # Platform verify_jwt only understands legacy HS256; this project signs ES256. The handler checks the caller itself.
 [functions.set-temp-password]
 verify_jwt = false
+
+# The Sala's room integration posts here, signed with the integration's key (no Supabase JWT).
+[functions.sala]
+verify_jwt = false

@@ -24,6 +24,7 @@ export const ROUTES: AppRoute[] = [
   { path: '/don/semana', area: 'don', view: 'don/Semana', title: 'Minha semana', nav: { icon: 'week', short: 'Semana' } },
   { path: '/don/riscos', area: 'don', view: 'don/Riscos', title: 'Riscos', nav: { icon: 'risk' } },
   { path: '/don/pendencias', area: 'don', view: 'don/Pendencias', title: 'Pendências', nav: { icon: 'pending' } },
+  { path: '/don/modulos', area: 'don', view: 'don/Modulos', title: 'Módulos', nav: { icon: 'modules', group: 'Plano' } },
   { path: '/don/entregas', area: 'don', view: 'don/Entregas', title: 'Entregas e tarefas', nav: { icon: 'deliverable', group: 'Plano' } },
   { path: '/don/entregas/:code', area: 'don', view: 'don/Entrega', title: 'Entrega' },
   { path: '/don/calendario', area: 'don', view: 'don/Calendario', title: 'Calendário', nav: { icon: 'calendar', group: 'Plano' } },
@@ -41,6 +42,7 @@ export const ROUTES: AppRoute[] = [
   { path: '/t/entregas/:code', area: 'terral', view: 'terral/Entrega', title: 'Entrega' },
   { path: '/t/decisoes', area: 'terral', view: 'terral/Decisoes', title: 'Decisões', nav: { icon: 'decision' } },
   { path: '/t/metas', area: 'terral', view: 'terral/Metas', title: 'Metas', nav: { icon: 'goal' } },
+  { path: '/t/modulos', area: 'terral', view: 'terral/Modulos', title: 'Módulos', nav: { icon: 'modules' } },
 
   { path: '/reuniao', area: 'both', view: 'Reuniao', title: 'Modo reunião', nav: { icon: 'present', group: 'Reunião' } },
 ]

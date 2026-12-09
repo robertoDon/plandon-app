@@ -8,6 +8,7 @@ import { Deliverables } from '../../terral/Deliverables'
 import { DeliverableDetail } from '../../terral/DeliverableDetail'
 import { Decisions } from '../../terral/Decisions'
 import { Goals } from '../../terral/Goals'
+import { Modules } from '../../terral/Modules'
 
 const BASE = '/don/terral'
 const PREVIEW = { base: BASE, preview: true }
@@ -37,6 +38,7 @@ export default function VisaoTerral() {
         <Route path="entregas/:code" element={<DeliverableDetail />} />
         <Route path="decisoes" element={<Decisions />} />
         <Route path="metas" element={<Goals />} />
+        <Route path="modulos" element={<Modules />} />
         <Route path="*" element={<Navigate to={BASE} replace />} />
       </Routes>
     </TerralCtx.Provider>

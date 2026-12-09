@@ -19,6 +19,8 @@ import '../../don/plan.css'
 const h = (n: number) => fmtHours(n)
 
 /** Don: one deliverable. Situation and toggles, the note Terral reads, tasks and blocks, dependencies, Anexo A, comments, files, history. */
+const ORIGIN: Record<Deliverable['origin'], string> = { escopo2: 'Escopo 2', instrumento: 'Instrumento', modulo: 'Módulo' }
+
 export default function Entrega() {
   const { code = '' } = useParams()
   const { data, status } = usePlanData()
@@ -30,7 +32,7 @@ export default function Entrega() {
     <div className="don-page dlv">
       <Link className="dlink dlv-back" to="/don/entregas"><span aria-hidden="true">‹ </span>Entregas e tarefas</Link>
       <header className="don-head">
-        <div className="eyebrow">{dl ? `Entrega ${dl.code} · ${dl.front} · ${dl.origin === 'escopo2' ? 'Escopo 2' : 'Instrumento'}` : 'Entrega'}</div>
+        <div className="eyebrow">{dl ? `Entrega ${dl.code} · ${dl.front} · ${ORIGIN[dl.origin]}` : 'Entrega'}</div>
         <h1>{dl?.name ?? (status === 'pending' ? 'Carregando…' : `Entrega ${code}`)}</h1>
       </header>
       {data && dl ? <Detail d={data} dl={dl} t={t} health={HEALTH[health[dl.code] ?? 'on_time']} />

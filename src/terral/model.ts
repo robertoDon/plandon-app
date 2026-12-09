@@ -1,6 +1,6 @@
 import { diffDays, fmtDate, type ISODate } from '../domain/dates'
 import { evaluate, type Health, type Risk } from '../domain/risk'
-import type { Deliverable, OpenItem, ToSchedule } from '../domain/types'
+import type { Deliverable, Module, OpenItem, ToSchedule } from '../domain/types'
 import type { TerralData } from '../domain/terralView'
 import type { Tone } from '../ui'
 
@@ -9,13 +9,40 @@ import type { Tone } from '../ui'
 /** Phase 2 as the plan states it; used when the data has no ritual dates to derive it from. */
 export const PHASE = { start: '2026-10-26', end: '2027-04-30' } as const
 
-/** The project span: first and last ritual occurrence (the plan's calendar), else PHASE. */
-export function projectSpan(t: Pick<TerralData, 'ritual_occurrences'>): { start: ISODate; end: ISODate; weeks: number } {
+type Span = Pick<TerralData, 'ritual_occurrences'> & Partial<Pick<TerralData, 'modules' | 'deliverables'>>
+
+/** The modules the data on screen is about: the ones its deliverables belong to, else the active ones. */
+export function modulesInView(t: Partial<Pick<TerralData, 'modules' | 'deliverables'>>): Module[] {
+  const ms = t.modules ?? []
+  const codes = new Set((t.deliverables ?? []).map((d) => d.module_code).filter(Boolean))
+  const mine = ms.filter((m) => codes.has(m.code))
+  return mine.length ? mine : ms.filter((m) => m.status === 'active')
+}
+
+/**
+ * The project span: first and last ritual occurrence (the plan's calendar); with no rituals in view, the dates of the
+ * modules in view (first start to last delivery); else PHASE.
+ */
+export function projectSpan(t: Span): { start: ISODate; end: ISODate; weeks: number } {
   const dates = t.ritual_occurrences.map((o) => o.date).sort()
-  const start = dates[0] ?? PHASE.start
-  const end = dates.at(-1) ?? PHASE.end
+  const ms = dates.length ? [] : modulesInView(t)
+  const starts = ms.map((m) => m.starts_on).filter((x): x is ISODate => !!x).sort()
+  const ends = ms.map((m) => m.due_on).filter((x): x is ISODate => !!x).sort()
+  const byModule = starts.length > 0 && ends.length > 0
+  const start = dates[0] ?? (byModule ? starts[0] : PHASE.start)
+  const end = dates.at(-1) ?? (byModule ? ends.at(-1)! : PHASE.end)
   return { start, end, weeks: Math.ceil((diffDays(end, start) + 1) / 7) }
 }
+
+/** The modules the span is of, as a name ("M04 · Alvos da Grande SP", "2 módulos"), or null for the plan by fronts. */
+export function moduleName(t: Span): string | null {
+  const ms = t.ritual_occurrences.length ? [] : modulesInView(t)
+  if (ms.length === 1) return `${ms[0].code} · ${ms[0].name}`
+  return ms.length > 1 ? `${ms.length} módulos` : null
+}
+
+/** What the span is of, for the eyebrow: one module by name, a count of modules, or the plan by fronts. */
+export const projectName = (t: Span) => moduleName(t) ?? 'Execução da estrutura comercial'
 
 /** Week of the project: 0 before the start, capped at the last week. */
 export const weekNo = (today: ISODate, start: ISODate, weeks: number) =>

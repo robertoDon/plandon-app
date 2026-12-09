@@ -14,7 +14,7 @@ import { Card, Empty, Sheet } from '../ui'
 import { DecisionForm, useConfirmDate } from '../terral/actions'
 import { DecisionRow } from '../terral/Decisions'
 import { sideOf } from '../terral/Milestones'
-import { healthOf, milestones, projectSpan, terralTodos, weekNo, type TerralTodo } from '../terral/model'
+import { healthOf, milestones, moduleName, projectSpan, terralTodos, weekNo, type TerralTodo } from '../terral/model'
 import { HealthCard, TodoRow } from '../terral/Overview'
 import { Row } from '../terral/Page'
 import '../don/forms.css'
@@ -241,9 +241,10 @@ type Writes = { onRegister: (x: Decision) => void; onConfirm: ReturnType<typeof 
 
 function Step({ i, d, today, hid, ...w }: { i: number; d: TerralData; today: ISODate; hid: string } & Writes) {
   const { start, weeks } = projectSpan(d)
+  const name = moduleName(d)
   const head = (sub?: ReactNode) => (
     <header className="m-head">
-      <div className="eyebrow">Checkpoint · semana {weekNo(today, start, weeks)} de {weeks} · {fmtDate(today, true)}</div>
+      <div className="eyebrow">Checkpoint{name ? ` · ${name}` : ''} · semana {weekNo(today, start, weeks)} de {weeks} · {fmtDate(today, true)}</div>
       <h1 id={hid} tabIndex={-1}>{STEPS[i]}</h1>
       {sub && <p className="sub">{sub}</p>}
     </header>

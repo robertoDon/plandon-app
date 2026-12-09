@@ -11,7 +11,7 @@ import { useConfirmDate } from './actions'
 import { deliverableStatus, inUseText, terralReasons } from './model'
 import { PREVIEW_HINT, Row, TerralPage, useTerralCtx } from './Page'
 
-const ORIGIN: Record<Deliverable['origin'], string> = { escopo2: 'Escopo 2', instrumento: 'Instrumento' }
+const ORIGIN: Record<Deliverable['origin'], string> = { escopo2: 'Escopo 2', instrumento: 'Instrumento', modulo: 'Módulo' }
 
 /** One deliverable: status, dates, the Terral owner of use, the target ritual, what it waits on, comments and files. */
 export function DeliverableDetail() {

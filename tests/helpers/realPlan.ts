@@ -7,5 +7,5 @@ import type { PlanData } from '../../src/domain/types'
 export function realPlan(): PlanData {
   const { warnings: _w, ...r } = parseWorkbook(loadRaw())
   applyOverrides(r, JSON.parse(readFileSync('data/import/overrides.json', 'utf8')))
-  return { ...r, manual_risks: [], comments: [], evidence: [] }
+  return { ...r, modules: [], module_links: [], manual_risks: [], comments: [], evidence: [] }
 }

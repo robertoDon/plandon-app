@@ -11,7 +11,7 @@ import { DonPage } from '../../don/Page'
 import { HEALTH, nextOf, progressOf } from '../../don/plan'
 import '../../don/plan.css'
 
-/** Don: the 19 deliverables by code (3.1 … 3.14, then I1 … I5), health, progress in hours and the next milestone. */
+/** Don: the deliverables in scope, by module (then the plan before the modules: 3.1 … 3.14, I1 … I5), with health, progress in hours and the next milestone. */
 export default function Entregas() {
   const state = usePlanData()
   const t = useToday()
@@ -25,10 +25,15 @@ export default function Entregas() {
       }}>
       {(d) => {
         const group = (origin: Deliverable['origin']) => d.deliverables.filter((x) => x.origin === origin).sort(byCode)
-        return [['escopo2', 'Escopo 2'], ['instrumento', 'Instrumentos']].map(([origin, title]) => {
-          const list = group(origin as Deliverable['origin'])
+        // a module's deliverables under its name, then the plan before the modules by origin
+        const modules = [...d.modules].sort((a, b) => a.sort - b.sort).map((m) => ({
+          key: m.code, title: `${m.code} · ${m.name}`, list: group('modulo').filter((x) => x.module_code === m.code),
+        }))
+        const other = { key: 'modulo-sem', title: 'Módulos', list: group('modulo').filter((x) => !d.modules.some((m) => m.code === x.module_code)) }
+        const legacy = ([['escopo2', 'Escopo 2'], ['instrumento', 'Instrumentos']] as const).map(([origin, title]) => ({ key: origin, title, list: group(origin) }))
+        return [...modules, other, ...legacy].map(({ key, title, list }) => {
           return !!list.length && (
-            <Card key={origin} title={`${title} (${list.length})`}>
+            <Card key={key} title={`${title} (${list.length})`}>
               <ul className="don-list dlv-list" aria-label={title}>
                 {list.map((x) => {
                   const p = progressOf(x.code, d.blocks)

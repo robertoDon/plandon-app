@@ -67,6 +67,8 @@ for (const k of ORDER) {
 }
 // The load itself is not user history (service-role writes have no user).
 must(await db.from('history').delete().is('user_id', null).gte('at', loadStart), 'clear import history')
+// Modules (0015/0016): the old plan goes to the modules that took it over; M04 comes after the checks below.
+must(await db.rpc('assign_legacy_modules'), 'assign modules')
 
 // --- 3. admin user ---
 const { ADMIN_EMAIL: email, ADMIN_PASSWORD: password } = process.env
@@ -120,6 +122,10 @@ if (adminOk) {
   check('admin profile', good ? 'don/approved/beto' : 'wrong', 'don/approved/beto', good)
 }
 
+// M04's own plan (0016), after the counts above, which are the old plan's.
+must(await db.rpc('seed_module_m04'), 'seed M04')
+// ...and its link to the Terral room in The Sala (0017), so the Sala keeps updating its steps.
+must(await db.rpc('link_module_m04_sala'), 'link M04 to the Sala')
 console.log('\ncheck'.padEnd(26) + 'db'.padEnd(18) + 'expected'.padEnd(18) + 'result')
 for (const [n, g, w, r] of rows) console.log(n.padEnd(25) + String(g).padEnd(18) + String(w).padEnd(18) + r)
 

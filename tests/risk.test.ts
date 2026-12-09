@@ -22,6 +22,7 @@ const blk = (p: Partial<Block>): Block => ({
 /** Minimal valid PlanData: one person, two quiet deliverables. */
 function mk(): PlanData {
   return {
+    modules: [], module_links: [],
     people: [{ id: 'david', name: 'David', net_capacity_h: null, reserved_h: 0, daily_cap_h: 8, weekly_cap_h: 40 }],
     deliverables: [del('3.1'), del('I2')],
     tasks: [], blocks: [], rituals: [], ritual_occurrences: [], decisions: [], to_schedule: [], to_schedule_plan: [],
