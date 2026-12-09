@@ -31,6 +31,20 @@ Since 12/2026 the project runs by modules (the 22 of the proposal by modules, M0
   holds the plan (production) both run in `supabase db push`, with no history rows; on an empty local stack the loader
   calls both functions after the import.
 
+## The Sala updates the PlanDon
+
+A module's work runs in a Sala room as one task (the module) with steps. The room's integration in The Sala
+(Ajustes → Integrações, events "Tarefas novas", "Tarefas concluídas" and "Tarefas que mudam") posts each change to the
+Edge Function `sala`, signed with the integration's key (`X-Sala-Assinatura`). `apply_sala_event` (0017) turns it into
+the plan: a new step is a new task in the module's delivery; title, status, due date and owner follow the Sala; a
+cancelled step leaves the plan (unless it has hours done); finishing the module's task finishes the module. Blocks and
+hours stay Don's. Every event and what was done with it is in `sala_event`.
+
+- Function secrets: `SALA_WEBHOOK_SECRET` (the integration's key, copied from the Sala) and `SALA_ROOM_ID` (optional).
+- Deploy: `npx supabase functions deploy sala` (config.toml has `verify_jwt = false`: the signature is the auth).
+- The module is found by the step's parent (`module.sala_task_id`) or by the frente's code ("M04 · ..."); the owner by
+  `person.sala_name` (first name in the Sala).
+
 ## Deploy (in this order)
 
 1. **Create the Supabase project** (supabase.com, free plan). Note the project ref, URL, anon key and service-role key.

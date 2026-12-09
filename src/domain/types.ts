@@ -23,6 +23,8 @@ export interface Module {
   preview_on: ISODate | null
   due_on: ISODate | null
   sort: number
+  /** The Sala task that is this module (its steps are the PlanDon tasks). */
+  sala_task_id?: number | null
 }
 
 /** from_code feeds to_code ('feeds'), or to_code can only start after from_code ('requires'). */
